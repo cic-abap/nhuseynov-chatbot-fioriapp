@@ -1,0 +1,80 @@
+<mvc:View xmlns:core="sap.ui.core" xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m" xmlns:macros="sap.fe.macros"
+    xmlns:html="http://www.w3.org/1999/xhtml" controllerName="chatbotmain.ext.view.Main">
+    <Page id="Main" title="{i18n>MainTitle}">
+        <content>
+        <VBox class="sapUiMediumMargin">
+                <Text text="text" id="test" renderWhitespace="true" />
+                <Button 
+                    text="Run Bot Command (BSD)" 
+                    press=".onExecuteCommand" 
+                    type="Emphasized" 
+                    class="sapUiSmallMarginTop" />
+        </VBox>
+        </content>
+    </Page>
+</mvc:View>
+
+
+sap.ui.define(
+    [
+        'sap/fe/core/PageController',
+        "sap/m/MessageToast",
+        "sap/m/MessageBox"
+    ],
+    function(PageController, MessageToast, MessageBox) {
+        'use strict';
+
+        return PageController.extend('chatbot.ext.view.Main', {
+
+       onExecuteCommand: function () {
+    const oView = this.getView();
+    oView.setBusy(true);
+
+    const sBaseUrl = "/sap/opu/odata4/sap/zui_rap_chatbot_ov4_nh1/srvd/sap/zui_rap_chatbot_nh1/0001";
+    const sActionUrl = sBaseUrl + "/ZI_CHATBOT_NH(SingletonKey='E')/com.sap.gateway.srvd.zui_rap_chatbot_nh1.v0001.ExecuteBotCommand";
+
+    fetch(sBaseUrl + "/ZI_CHATBOT_NH(SingletonKey='E')", {
+        method: "GET",
+        headers: {
+            "X-CSRF-Token": "Fetch",
+            "Accept": "application/json",
+            "sap-client": "100"
+        }
+    })
+    .then(function(oTokenResponse) {
+        const sToken = oTokenResponse.headers.get("x-csrf-token");
+        console.log("CSRF Token:", sToken);
+
+ const oBody = {
+            "Server": "BSD",
+            "ModuleName": "MM",
+            "Action": "SORT",
+            "InputValue": "Testing"
+        };
+
+        return fetch(sActionUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-CSRF-Token": sToken
+            },
+            body: JSON.stringify(oBody)
+        });
+    })
+    .then(function(oResponse) {
+        console.log("HTTP Status:", oResponse.status);
+        return oResponse.text();
+    })
+    .then(function(sResult) {
+        oView.setBusy(false);
+        console.log("RAW RESULT:", sResult);
+    })
+    .catch(function(oError) {
+        oView.setBusy(false);
+        console.error("Error:", oError);
+    });
+}
+        });
+    }
+);
